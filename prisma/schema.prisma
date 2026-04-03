@@ -1,0 +1,104 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id               String             @id @default(cuid())
+  name             String
+  email            String             @unique
+  password         String
+  role             Role               @default(CONSULTA)
+  produccionDiaria ProduccionDiaria[]
+}
+
+enum Role {
+  ADMIN
+  OPERACIONES
+  CONSULTA
+}
+
+model CentroProductivo {
+  id               String             @id @default(cuid())
+  nombre           String
+  tipo             TipoCentro
+  contacto         String?
+  estado           Boolean            @default(true)
+  lotes            LoteProduccion[]
+  produccionDiaria ProduccionDiaria[]
+}
+
+enum TipoCentro {
+  INTERNO
+  EXTERNO
+}
+
+model Servicio {
+  id            String          @id @default(cuid())
+  nombre        String
+  usaLotes      Boolean         @default(true)
+  loteFijo250   Boolean         @default(false)
+  unidadCobro   String
+  estado        Boolean         @default(true)
+  ordenServicio OrdenServicio[]
+}
+
+model OrdenTrabajo {
+  id           String          @id @default(cuid())
+  codigo       String          @unique
+  cliente      String
+  fechaEmision DateTime        @default(now())
+  estado       String          @default("PENDIENTE")
+  servicios    OrdenServicio[]
+}
+
+model OrdenServicio {
+  id                 String           @id @default(cuid())
+  ordenId            String
+  servicioId         String
+  secuencia          Int
+  cantidadRequerida  Int
+  cantidadRecibida   Int              @default(0)
+  cantidadEnviada    Int              @default(0)
+  cantidadProducida  Int              @default(0)
+  cantidadAprobada   Int              @default(0)
+  cantidadFallada    Int              @default(0)
+  cantidadObservada  Int              @default(0)
+  cantidadFacturable Int              @default(0)
+  precioVenta        Float
+  costoUnitario      Float
+  orden              OrdenTrabajo     @relation(fields: [ordenId], references: [id])
+  servicio           Servicio         @relation(fields: [servicioId], references: [id])
+  lotes              LoteProduccion[]
+}
+
+model LoteProduccion {
+  id                 String             @id @default(cuid())
+  codigo             String             @unique
+  ordenServicioId    String
+  centroProductivoId String
+  cantidad           Int
+  estado             String             @default("PENDIENTE")
+  costoLote          Float?
+  ordenServicio      OrdenServicio      @relation(fields: [ordenServicioId], references: [id])
+  centroProductivo   CentroProductivo   @relation(fields: [centroProductivoId], references: [id])
+  produccionDiaria   ProduccionDiaria[]
+}
+
+model ProduccionDiaria {
+  id                 String           @id @default(cuid())
+  fecha              DateTime         @default(now())
+  loteId             String
+  centroProductivoId String
+  cantidadProducida  Int
+  cantidadAprobada   Int
+  cantidadFallada    Int
+  responsableId      String
+  observaciones      String?
+  lote               LoteProduccion   @relation(fields: [loteId], references: [id])
+  centroProductivo   CentroProductivo @relation(fields: [centroProductivoId], references: [id])
+  responsable        User             @relation(fields: [responsableId], references: [id])
+}
